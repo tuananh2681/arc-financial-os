@@ -20,9 +20,11 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Texts
     const bootLines = [
-        "Đang truy cập hệ thống...",
-        "Đang kiểm tra dữ liệu nhân sự...",
-        "Phát hiện một nhân viên sắp rời khỏi hệ thống..."
+        "Connecting to Arc Testnet...",
+        "Chain ID: 5042002 | RPC: rpc.testnet.arc.network",
+        "Initializing Unified Balance Protocol...",
+        "Checking ERC-8004 Agent Identity...",
+        "Agent Identity verification required to unlock archive."
     ];
 
     const pages = [
@@ -143,8 +145,73 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('mouseup', onHoldEnd);
     document.addEventListener('touchend', onHoldEnd);
 
+    // Arc Web3 Logic
+    const ARC_TESTNET_CHAIN_ID = '0x4cece2'; // 5042002 in hex
+    const ARC_TESTNET_PARAMS = {
+        chainId: ARC_TESTNET_CHAIN_ID,
+        chainName: 'Arc Testnet',
+        nativeCurrency: {
+            name: 'USDC',
+            symbol: 'USDC',
+            decimals: 18
+        },
+        rpcUrls: ['https://rpc.testnet.arc.network'],
+        blockExplorerUrls: ['https://testnet.arcscan.app']
+    };
+
+    let userAddress = null;
+
+    async function connectArcWallet() {
+        if (!window.ethereum) {
+            alert('Please install a Web3 wallet like MetaMask to connect to Arc Testnet.');
+            throw new Error('No provider');
+        }
+
+        try {
+            const provider = new ethers.BrowserProvider(window.ethereum);
+            const network = await provider.getNetwork();
+            
+            // Request account access
+            const accounts = await provider.send("eth_requestAccounts", []);
+            userAddress = accounts[0];
+
+            // Switch to Arc Testnet if needed
+            if (network.chainId !== 5042002n) {
+                try {
+                    await provider.send('wallet_switchEthereumChain', [{ chainId: ARC_TESTNET_CHAIN_ID }]);
+                } catch (switchError) {
+                    // If the chain hasn't been added to MetaMask
+                    if (switchError.code === 4902) {
+                        await provider.send('wallet_addEthereumChain', [ARC_TESTNET_PARAMS]);
+                    } else {
+                        throw switchError;
+                    }
+                }
+            }
+
+            return provider;
+        } catch (err) {
+            console.error(err);
+            alert('Wallet connection failed or rejected.');
+            throw err;
+        }
+    }
+
     async function onUnlock() {
-        // Unlock sequence
+        // Unlock sequence: First connect wallet
+        let provider;
+        try {
+            provider = await connectArcWallet();
+            // Let's pretend to sign an ERC-8004 verification message
+            const signer = await provider.getSigner();
+            const message = `ARC IDENTITY VERIFICATION (ERC-8004)\n\nVerify access to Memory Archive.\nWallet: ${userAddress}`;
+            await signer.signMessage(message);
+        } catch (e) {
+            // Revert progress if failed
+            onHoldEnd();
+            return;
+        }
+
         btnUnlock.removeEventListener('mousedown', onHoldStart);
         btnUnlock.removeEventListener('touchstart', onHoldStart);
         

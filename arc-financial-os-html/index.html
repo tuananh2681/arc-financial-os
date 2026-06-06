@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arc Financial OS</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (CDN for standalone HTML) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        arc: { primary: '#3E74BB', light: '#ACC6E9', dark: '#0c0d0f' }
+                    },
+                    fontFamily: {
+                        sans: ['"DM Sans"', 'sans-serif'],
+                        header: ['"Space Grotesk"', 'sans-serif'],
+                        mono: ['"Share Tech Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <link rel="stylesheet" href="style.css">
+    <!-- Ethers.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.10.0/ethers.umd.min.js"></script>
+</head>
+<body class="bg-arc-dark text-white min-h-screen flex flex-col">
+    <!-- Background Gradient -->
+    <div class="fixed inset-0 z-0 bg-[radial-gradient(ellipse_at_top,_rgba(62,116,187,0.2),_#0c0d0f_80%)] pointer-events-none"></div>
+
+    <!-- Navigation -->
+    <nav class="relative z-10 glass-panel flex items-center justify-between p-4 mb-8 mx-4 mt-4">
+        <div class="flex items-center gap-4">
+            <div class="w-10 h-10 bg-arc-primary rounded-lg flex items-center justify-center font-header font-bold text-xl shadow-[0_0_15px_rgba(62,116,187,0.5)]">A</div>
+            <h1 class="text-2xl font-header font-bold tracking-tight">Arc Financial OS</h1>
+            
+            <!-- FI-ID Badge (Hidden until connected) -->
+            <div id="fiid-badge" class="hidden items-center gap-3 bg-black/40 px-3 py-1.5 rounded-full border border-arc-primary/30 ml-4">
+                <div class="flex flex-col">
+                    <span class="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">FI-ID Score</span>
+                    <span class="text-sm font-bold text-arc-light" id="fiid-score">0 / 100</span>
+                </div>
+                <div class="h-6 w-[1px] bg-white/10"></div>
+                <span class="text-xs font-medium text-arc-primary bg-arc-primary/10 px-2 py-0.5 rounded-md uppercase" id="fiid-label">
+                    Beginner
+                </span>
+            </div>
+        </div>
+        
+        <div class="flex items-center gap-4">
+            <a href="https://faucet.circle.com" target="_blank" class="text-sm text-arc-light hover:text-white transition-colors">
+                USDC Faucet ↗
+            </a>
+
+            <!-- Connect Wallet Button -->
+            <button id="btn-connect" class="flex items-center gap-2 bg-arc-primary hover:bg-arc-primary/80 text-white px-5 py-2 rounded-md font-medium transition-colors shadow-[0_0_10px_rgba(62,116,187,0.4)]">
+                Connect Wallet
+            </button>
+            
+            <!-- Connected State (Hidden initially) -->
+            <div id="wallet-info" class="hidden items-center gap-4">
+                <div class="text-sm bg-white/5 px-3 py-1.5 rounded-md border border-white/10 font-mono text-arc-light" id="wallet-balance">
+                    0.00 USDC
+                </div>
+                <div class="text-sm text-gray-300 bg-white/5 px-3 py-1.5 rounded-md border border-white/10 font-mono" id="wallet-address">
+                    0x...
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="relative z-10 container mx-auto px-4 pb-12 flex-1">
+        
+        <!-- Disconnected View -->
+        <div id="view-disconnected" class="flex flex-col items-center justify-center min-h-[60vh] text-center">
+            <h2 class="text-4xl font-header font-bold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-arc-light to-arc-primary">
+                Welcome to the Future of Finance
+            </h2>
+            <p class="text-gray-400 max-w-lg mb-8 text-lg">
+                Connect your wallet to access the Arc Financial OS. Your on-chain identity and behavior will evolve as you interact with the system.
+            </p>
+        </div>
+
+        <!-- Connected View -->
+        <div id="view-connected" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: Interactions -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- Vault Panel -->
+                <div class="glass-panel p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-xl font-header font-bold flex items-center gap-2">
+                            <span class="w-2 h-2 bg-green-400 rounded-full shadow-[0_0_8px_#4ade80]"></span> Secure Vault
+                        </h2>
+                        <div class="flex bg-black/40 p-1 rounded-lg border border-white/10">
+                            <button id="btn-mode-save" class="px-3 py-1 text-sm rounded-md bg-arc-primary text-white transition-colors">
+                                Save Mode
+                            </button>
+                            <button id="btn-mode-risk" class="px-3 py-1 text-sm rounded-md text-gray-400 hover:text-white transition-colors">
+                                Risk Mode
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white/5 p-4 rounded-xl border border-white/10 mb-6">
+                        <div class="text-sm text-gray-400 mb-1">Your Balance in Vault</div>
+                        <div class="text-3xl font-bold font-mono text-arc-light">
+                            <span id="vault-balance">0.00</span> <span class="text-lg text-gray-500">USDC</span>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4">
+                        <div class="flex-1 relative">
+                            <input type="number" id="vault-amount" placeholder="Amount in USDC" class="w-full bg-black/40 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-arc-primary transition-colors font-mono">
+                            <div class="absolute right-4 top-3 text-sm text-gray-500 font-bold">USDC</div>
+                        </div>
+                        <button id="btn-deposit" class="bg-arc-primary hover:bg-arc-primary/80 text-white px-6 py-3 rounded-lg font-medium transition-colors shadow-[0_0_15px_rgba(62,116,187,0.3)]">
+                            Deposit
+                        </button>
+                        <button id="btn-withdraw" class="bg-white/10 hover:bg-white/20 border border-white/10 text-white px-6 py-3 rounded-lg font-medium transition-colors">
+                            Withdraw
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Token Factory Panel -->
+                <div class="glass-panel p-6 relative overflow-hidden">
+                    
+                    <!-- Locked Overlay -->
+                    <div id="factory-locked" class="absolute inset-0 z-20 backdrop-blur-md bg-black/60 flex items-center justify-center">
+                        <div class="text-center p-6 bg-black/80 border border-white/10 rounded-xl max-w-sm">
+                            <div class="text-arc-primary mb-3 text-4xl">🔒</div>
+                            <h3 class="text-lg font-header font-bold text-white mb-2">Builder Mode Locked</h3>
+                            <p class="text-sm text-gray-400">Interact with the Vault to increase your FI-ID Score to 20+ to unlock Token Factory.</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="bg-arc-primary/20 p-2 rounded-lg text-arc-primary">
+                            ⚙️
+                        </div>
+                        <h2 class="text-xl font-header font-bold">Token Factory</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1">Token Name</label>
+                            <input id="token-name" placeholder="e.g. ArcOS Coin" class="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white focus:border-arc-primary outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1">Symbol</label>
+                            <input id="token-symbol" placeholder="e.g. AOS" class="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white focus:border-arc-primary outline-none uppercase">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1">Initial Supply</label>
+                            <input id="token-supply" type="number" placeholder="e.g. 1000000" class="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white focus:border-arc-primary outline-none font-mono">
+                        </div>
+                    </div>
+                    <button id="btn-deploy" class="w-full bg-white/10 hover:bg-white/20 border border-white/10 text-white px-4 py-3 rounded-lg font-medium transition-colors mt-2">
+                        Deploy ERC-20 Token
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right Column: Activity Feed -->
+            <div class="lg:col-span-1">
+                <div class="glass-panel p-6 h-full min-h-[400px]">
+                    <h3 class="text-lg font-header font-semibold mb-4 text-white flex items-center gap-2">
+                        📡 Live Activity
+                    </h3>
+                    <div id="activity-feed" class="space-y-3">
+                        <p class="text-sm text-gray-500 italic" id="empty-activity">No recent activity. Start exploring the OS!</p>
+                        <!-- Activities injected here -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

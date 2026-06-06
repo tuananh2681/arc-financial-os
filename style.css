@@ -1,13 +1,13 @@
 :root {
-    --bg-color: #030303;
-    --neon-cyan: #00f3ff;
-    --neon-cyan-glow: 0 0 10px rgba(0, 243, 255, 0.5), 0 0 20px rgba(0, 243, 255, 0.3);
-    --neon-red: #ff003c;
-    --neon-red-glow: 0 0 10px rgba(255, 0, 60, 0.5), 0 0 20px rgba(255, 0, 60, 0.3);
+    --bg-color: #0c0d0f; /* Arc background dark */
+    --neon-cyan: #60a5fa; /* Arc-ish bright blue */
+    --neon-cyan-glow: 0 0 10px rgba(96, 165, 250, 0.5), 0 0 20px rgba(96, 165, 250, 0.3);
+    --neon-red: #ff8c70; /* Arc-ish warning color */
+    --neon-red-glow: 0 0 10px rgba(255, 140, 112, 0.5), 0 0 20px rgba(255, 140, 112, 0.3);
     --font-terminal: 'Share Tech Mono', monospace;
-    --font-header: 'Orbitron', sans-serif;
-    --font-emotional: 'Rajdhani', sans-serif;
-    --font-body: 'Poppins', sans-serif;
+    --font-header: 'Space Grotesk', 'Orbitron', sans-serif; /* Added Arc font */
+    --font-emotional: 'DM Sans', 'Rajdhani', sans-serif; /* Added Arc font */
+    --font-body: 'DM Sans', 'Poppins', sans-serif;
 }
 
 * {
